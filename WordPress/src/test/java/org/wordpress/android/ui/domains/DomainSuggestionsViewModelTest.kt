@@ -1,42 +1,42 @@
 package org.wordpress.android.ui.domains
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.runBlocking
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.Test
-import org.mockito.ArgumentCaptor
 import org.mockito.Mock
 import org.mockito.kotlin.any
-import org.mockito.kotlin.doReturn
-import org.mockito.kotlin.eq
-import org.mockito.kotlin.mock
-import org.mockito.kotlin.times
-import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 import org.wordpress.android.BaseUnitTest
-import org.wordpress.android.Constants.TYPE_DOMAINS_PRODUCT
-import org.wordpress.android.fluxc.Dispatcher
-import org.wordpress.android.fluxc.action.SiteAction
-import org.wordpress.android.fluxc.annotations.action.Action
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.network.rest.wpcom.transactions.TransactionsRestClient.CreateShoppingCartResponse
-import org.wordpress.android.fluxc.store.ProductsStore
-import org.wordpress.android.fluxc.store.SiteStore.SuggestDomainsPayload
+import org.wordpress.android.fluxc.store.AccountStore
 import org.wordpress.android.fluxc.store.TransactionsStore.OnShoppingCartCreated
+import org.wordpress.android.networking.restapi.WpComApiClientProvider
 import org.wordpress.android.ui.domains.DomainRegistrationActivity.DomainRegistrationPurpose
 import org.wordpress.android.ui.domains.DomainRegistrationActivity.DomainRegistrationPurpose.CTA_DOMAIN_CREDIT_REDEMPTION
 import org.wordpress.android.ui.domains.DomainRegistrationActivity.DomainRegistrationPurpose.DOMAIN_PURCHASE
 import org.wordpress.android.ui.domains.usecases.CreateCartUseCase
-import org.wordpress.android.util.PlansConstants
 import org.wordpress.android.util.helpers.Debouncer
+import rs.wordpress.api.kotlin.WpComApiClient
+import rs.wordpress.api.kotlin.WpRequestResult
+import uniffi.wp_api.DomainSuggestion
+import uniffi.wp_api.Product
 
 @ExperimentalCoroutinesApi
 class DomainSuggestionsViewModelTest : BaseUnitTest() {
     @Mock
-    lateinit var dispatcher: Dispatcher
+    private lateinit var wpComApiClientProvider: WpComApiClientProvider
+
+    @Mock
+    private lateinit var accountStore: AccountStore
+
+    @Mock
+    private lateinit var wpComApiClient: WpComApiClient
 
     @Mock
     lateinit var debouncer: Debouncer
@@ -47,20 +47,34 @@ class DomainSuggestionsViewModelTest : BaseUnitTest() {
     @Mock
     lateinit var createCartUseCase: CreateCartUseCase
 
-    private val productsStore = mock<ProductsStore> { on { fetchProducts(any()) } doReturn mock() }
     private lateinit var site: SiteModel
     private lateinit var domainRegistrationPurpose: DomainRegistrationPurpose
     private lateinit var viewModel: DomainSuggestionsViewModel
     private lateinit var onDomainSelectedEvents: MutableList<DomainProductDetails>
 
+    @Suppress("UNCHECKED_CAST")
     @Before
     fun setUp() {
         site = SiteModel().also { it.name = "Test Site" }
         domainRegistrationPurpose = CTA_DOMAIN_CREDIT_REDEMPTION
+
+        whenever(accountStore.accessToken).thenReturn("test-token")
+        whenever(wpComApiClientProvider.getWpComApiClient("test-token"))
+            .thenReturn(wpComApiClient)
+
+        runBlocking {
+            whenever(wpComApiClient.request<Any>(any())).thenReturn(
+                WpRequestResult.Success(emptyMap<String, Product>())
+                    as WpRequestResult<Any>,
+                WpRequestResult.Success(emptyList<DomainSuggestion>())
+                    as WpRequestResult<Any>,
+            )
+        }
+
         viewModel = DomainSuggestionsViewModel(
-            productsStore,
+            wpComApiClientProvider,
+            accountStore,
             tracker,
-            dispatcher,
             debouncer,
             createCartUseCase,
             testDispatcher()
@@ -117,62 +131,6 @@ class DomainSuggestionsViewModelTest : BaseUnitTest() {
     }
 
     @Test
-    fun `domain products are fetched only at first start`() = test {
-        viewModel.start(site, domainRegistrationPurpose)
-        viewModel.start(site, domainRegistrationPurpose)
-        advanceUntilIdle()
-
-        verify(productsStore).fetchProducts(eq(TYPE_DOMAINS_PRODUCT))
-    }
-
-    @Test
-    fun `site on blogger plan is requesting only dot blog domain suggestions`() = test {
-        site.planId = PlansConstants.BLOGGER_PLAN_ONE_YEAR_ID
-        viewModel.start(site, domainRegistrationPurpose)
-        viewModel.updateSearchQuery("test")
-
-        val captor = ArgumentCaptor.forClass(Action::class.java)
-        verify(dispatcher, times(2)).dispatch(captor.capture())
-
-        val lastAction = captor.value
-
-        assertThat(lastAction.type).isEqualTo(SiteAction.SUGGEST_DOMAINS)
-        assertThat(lastAction.payload).isNotNull
-        assertThat(lastAction.payload).isInstanceOf(SuggestDomainsPayload::class.java)
-
-        val payload = lastAction.payload as SuggestDomainsPayload
-        assertThat(payload.tlds).isNotNull()
-        assertThat(payload.tlds).isEqualTo("blog")
-        assertThat(payload.onlyWordpressCom).isNull()
-        assertThat(payload.includeWordpressCom).isNull()
-        assertThat(payload.includeDotBlogSubdomain).isNull()
-        assertThat(payload.vendor).isNull()
-    }
-
-    @Test
-    fun `site on non blogger plan is requesting all possible domain suggestions`() = test {
-        site.planId = PlansConstants.PREMIUM_PLAN_ID
-        viewModel.start(site, domainRegistrationPurpose)
-        viewModel.updateSearchQuery("test")
-
-        val captor = ArgumentCaptor.forClass(Action::class.java)
-        verify(dispatcher, times(2)).dispatch(captor.capture())
-
-        val lastAction = captor.value
-
-        assertThat(lastAction.type).isEqualTo(SiteAction.SUGGEST_DOMAINS)
-        assertThat(lastAction.payload).isNotNull()
-        assertThat(lastAction.payload).isInstanceOf(SuggestDomainsPayload::class.java)
-
-        val payload = lastAction.payload as SuggestDomainsPayload
-        assertThat(payload.onlyWordpressCom).isFalse()
-        assertThat(payload.includeWordpressCom).isFalse()
-        assertThat(payload.includeDotBlogSubdomain).isTrue()
-        assertThat(payload.vendor).isNull()
-        assertThat(payload.tlds).isNull()
-    }
-
-    @Test
     fun `clicking select domain button for credit redemption emits selected domain`() = test {
         viewModel.start(site, CTA_DOMAIN_CREDIT_REDEMPTION)
         viewModel.onDomainSuggestionSelected(dummySelectedDomainSuggestionItem)
@@ -180,7 +138,8 @@ class DomainSuggestionsViewModelTest : BaseUnitTest() {
 
         verifyNoInteractions(createCartUseCase)
 
-        assertThat(onDomainSelectedEvents.last()).isEqualTo(DomainProductDetails(DUMMY_PRODUCT_ID, DUMMY_DOMAIN_NAME))
+        assertThat(onDomainSelectedEvents.last())
+            .isEqualTo(DomainProductDetails(DUMMY_PRODUCT_ID, DUMMY_DOMAIN_NAME))
     }
 
     @Test
@@ -192,7 +151,8 @@ class DomainSuggestionsViewModelTest : BaseUnitTest() {
         viewModel.onDomainSuggestionSelected(dummySelectedDomainSuggestionItem)
         viewModel.onSelectDomainButtonClicked()
 
-        assertThat(onDomainSelectedEvents.last()).isEqualTo(DomainProductDetails(DUMMY_PRODUCT_ID, DUMMY_DOMAIN_NAME))
+        assertThat(onDomainSelectedEvents.last())
+            .isEqualTo(DomainProductDetails(DUMMY_PRODUCT_ID, DUMMY_DOMAIN_NAME))
     }
 
     companion object {

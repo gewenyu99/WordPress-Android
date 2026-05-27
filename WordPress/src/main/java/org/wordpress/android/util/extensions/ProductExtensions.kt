@@ -1,5 +1,5 @@
 package org.wordpress.android.util.extensions
 
-import org.wordpress.android.fluxc.model.products.Product
+import uniffi.wp_api.Product
 
-fun Product?.isOnSale(): Boolean = this?.saleCost?.let { it > 0.0 } == true
+fun Product?.isOnSale(): Boolean = this?.saleCost?.let { it > 0L } == true
