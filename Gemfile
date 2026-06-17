@@ -9,9 +9,11 @@ gem 'fastlane', '~> 2'
 
 gem 'fastlane-plugin-firebase_app_distribution', '~> 1.0'
 gem 'fastlane-plugin-sentry'
-gem 'fastlane-plugin-wpmreleasetoolkit', '~> 14.7'
+# TEMPORARY: point at the release-toolkit branch to validate the new `find_or_create_pull_request`
+# action used by the `update_translations` lane. Revert to `~> 14.7` once it ships in a tagged release.
+# gem 'fastlane-plugin-wpmreleasetoolkit', '~> 14.7'
+gem 'fastlane-plugin-wpmreleasetoolkit', git: 'https://github.com/wordpress-mobile/release-toolkit', branch: 'add/find-or-create-pull-request'
 # gem 'fastlane-plugin-wpmreleasetoolkit', path: '../../release-toolkit'
-# gem 'fastlane-plugin-wpmreleasetoolkit', git: 'https://github.com/wordpress-mobile/release-toolkit', branch: ''
 
 ### Gems needed only for generating Promo Screenshots
 group :screenshots, optional: true do
