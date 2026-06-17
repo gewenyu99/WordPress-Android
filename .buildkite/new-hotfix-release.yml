@@ -13,6 +13,8 @@ steps:
 
       echo '--- :shipit: Start new hotfix'
       bundle exec fastlane new_hotfix_release version_name:"$RELEASE_VERSION" build_code:"$BUILD_CODE" skip_confirm:true
+    # Runs on `mac-metal` so it can use the bot git identity from `use-bot-for-git` (only available
+    # on these agents) for its git write operations (commit/push/PR).
     agents:
        queue: mac-metal
     retry:

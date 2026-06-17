@@ -13,6 +13,8 @@ steps:
 
       echo '--- :snowflake: Start Code Freeze'
       bundle exec fastlane code_freeze version:"${RELEASE_VERSION}" skip_confirm:true
+    # Runs on `mac-metal` so it can use the bot git identity from `use-bot-for-git` (only available
+    # on these agents) for its git write operations (commit/push/PR).
     agents:
        queue: "mac-metal"
     retry:

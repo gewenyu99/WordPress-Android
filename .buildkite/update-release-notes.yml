@@ -16,6 +16,8 @@ steps:
 
       echo '--- :memo: Update Release Notes'
       bundle exec fastlane update_appstore_strings version:${RELEASE_VERSION}
+    # Runs on `mac-metal` so it can use the bot git identity from `use-bot-for-git` (only available
+    # on these agents) for its git write operations (commit/push/PR).
     agents:
        queue: "mac-metal"
     retry:
