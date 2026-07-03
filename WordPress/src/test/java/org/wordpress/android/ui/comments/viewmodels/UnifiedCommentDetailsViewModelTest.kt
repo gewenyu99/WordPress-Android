@@ -7,6 +7,7 @@ import org.junit.Before
 import org.junit.Test
 import org.mockito.Mock
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.eq
@@ -63,6 +64,7 @@ class UnifiedCommentDetailsViewModelTest : BaseUnitTest() {
     private val uiStates = mutableListOf<CommentDetailsUiState>()
     private val uiActionEvents = mutableListOf<CommentDetailsActionEvent>()
     private val snackbarMessages = mutableListOf<SnackbarMessageHolder>()
+    private val commentChangedEvents = mutableListOf<Unit>()
 
     private val site = SiteModel().apply {
         id = LOCAL_SITE_ID
@@ -355,14 +357,67 @@ class UnifiedCommentDetailsViewModelTest : BaseUnitTest() {
         assertThat(uiStates.last().status).isEqualTo(APPROVED)
     }
 
+    @Test
+    fun `a cache miss on a wpcom site backfills the comment via FluxC`() = test {
+        val wpComSite = SiteModel().apply {
+            id = LOCAL_SITE_ID
+            siteId = REMOTE_SITE_ID
+            setIsWPCom(true)
+        }
+        whenever(commentsRsDataSource.getComment(wpComSite, REMOTE_COMMENT_ID)).thenReturn(RS_COMMENT)
+        whenever(commentsStore.getCommentByLocalSiteAndRemoteId(LOCAL_SITE_ID, REMOTE_COMMENT_ID))
+            .thenReturn(emptyList())
+            .thenReturn(listOf(CACHED_COMMENT.copy(iLike = true)))
+        whenever(commentsStore.fetchComment(wpComSite, REMOTE_COMMENT_ID, null)).thenReturn(successPayload())
+
+        viewModel.start(wpComSite, REMOTE_COMMENT_ID)
+
+        verify(commentsStore).fetchComment(wpComSite, REMOTE_COMMENT_ID, null)
+        assertThat(uiStates.last().isLiked).isTrue
+        assertThat(uiStates.last().postTitle).isEqualTo("postTitle")
+    }
+
+    @Test
+    fun `a cache miss on an application-password site resolves the post title via rs`() = test {
+        whenever(commentsStore.getCommentByLocalSiteAndRemoteId(LOCAL_SITE_ID, REMOTE_COMMENT_ID))
+            .thenReturn(emptyList())
+        whenever(commentsRsDataSource.fetchPostTitles(site, listOf(REMOTE_POST_ID)))
+            .thenReturn(mapOf(REMOTE_POST_ID to "Resolved title"))
+
+        viewModel.start(site, REMOTE_COMMENT_ID)
+
+        // FluxC has no application-password transport, so no backfill fetch is attempted.
+        verify(commentsStore, times(0)).fetchComment(eq(site), any(), anyOrNull())
+        assertThat(uiStates.last().postTitle).isEqualTo("Resolved title")
+    }
+
+    @Test
+    fun `moderation, reply and edit mark the comment changed, like does not`() = test {
+        viewModel.start(site, REMOTE_COMMENT_ID)
+
+        viewModel.onLikeClicked()
+        assertThat(commentChangedEvents).isEmpty()
+
+        viewModel.onApproveClicked()
+        assertThat(commentChangedEvents).hasSize(1)
+
+        viewModel.onReplyClicked("nice post")
+        assertThat(commentChangedEvents).hasSize(2)
+
+        viewModel.onCommentEdited()
+        assertThat(commentChangedEvents).hasSize(3)
+    }
+
     private fun setupObservers() {
         uiStates.clear()
         uiActionEvents.clear()
         snackbarMessages.clear()
+        commentChangedEvents.clear()
 
         viewModel.uiState.observeForever { uiStates.add(it) }
         viewModel.uiActionEvent.observeForever { it.applyIfNotHandled { uiActionEvents.add(this) } }
         viewModel.onSnackbarMessage.observeForever { it.applyIfNotHandled { snackbarMessages.add(this) } }
+        viewModel.commentChanged.observeForever { it.applyIfNotHandled { commentChangedEvents.add(this) } }
     }
 
     private fun successPayload() = CommentsActionPayload(CommentsActionData(emptyList(), 0))
