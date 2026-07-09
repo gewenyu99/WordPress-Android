@@ -42,8 +42,6 @@ platform :android do
   # @called_by CI (`.buildkite/commands/gather-beta-candidates.sh`)
   desc 'Gather promotable beta candidates and open the promotion block step'
   lane :gather_beta_candidates do
-    ensure_promotion_on_trunk!
-
     candidates = beta_promotion_candidates
 
     if candidates.empty?
@@ -70,7 +68,6 @@ platform :android do
   lane :promote_to_beta do |version_code: nil|
     # Set once the per-app result has been posted, so the rescue doesn't double-report it.
     result_posted = false
-    ensure_promotion_on_trunk!
 
     version_code = version_code.to_s.strip
     UI.user_error!('`version_code` is required, e.g. `version_code:269027172`') if version_code.empty?
