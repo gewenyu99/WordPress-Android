@@ -33,6 +33,7 @@ import androidx.preference.PreferenceManager
 import androidx.work.WorkManager
 import com.android.volley.RequestQueue
 import com.automattic.android.tracks.crashlogging.CrashLogging
+import com.posthog.PostHog
 import com.google.firebase.iid.FirebaseInstanceId
 import com.wordpress.rest.RestClient
 import kotlinx.coroutines.CoroutineScope
@@ -605,6 +606,7 @@ class AppInitializer @Inject constructor(
     fun wordPressComSignOut() {
         // Keep the analytics tracking at the beginning, before the account data is actual removed.
         AnalyticsTracker.track(Stat.ACCOUNT_LOGOUT)
+        PostHog.capture(event = "user_logged_out")
 
         removeWpComUserRelatedData(application.applicationContext)
 
@@ -652,6 +654,11 @@ class AppInitializer @Inject constructor(
         appConfig.refresh(appScope)
 
         if (accountStore.hasAccessToken()) {
+            PostHog.identify(distinctId = accountStore.account.userId.toString())
+            PostHog.capture(
+                event = "user_logged_in",
+                properties = mapOf("login_source" to "account_authentication")
+            )
             // Make sure the Push Notification token is sent to our servers after a successful login
             gcmRegistrationScheduler.scheduleRegistration()
         }

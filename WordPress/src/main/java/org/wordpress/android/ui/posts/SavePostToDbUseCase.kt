@@ -1,6 +1,7 @@
 package org.wordpress.android.ui.posts
 
 import android.content.Context
+import com.posthog.PostHog
 import org.wordpress.android.fluxc.Dispatcher
 import org.wordpress.android.fluxc.generated.PostActionBuilder
 import org.wordpress.android.fluxc.model.SiteModel
@@ -45,6 +46,10 @@ class SavePostToDbUseCase
             post.setDateLocallyChanged(dateTimeUtils.currentTimeInIso8601())
             handlePendingDraftNotifications(postRepository)
             postRepository.savePostSnapshot()
+            PostHog.capture(
+                event = "draft_saved",
+                properties = mapOf("post_status" to postRepository.status.toString())
+            )
             dispatcher.dispatch(PostActionBuilder.newUpdatePostAction(post))
         }
     }

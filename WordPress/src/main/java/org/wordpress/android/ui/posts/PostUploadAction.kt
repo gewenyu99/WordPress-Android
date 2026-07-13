@@ -3,6 +3,7 @@ package org.wordpress.android.ui.posts
 import android.app.Activity
 import android.content.Intent
 import android.view.View
+import com.posthog.PostHog
 import org.wordpress.android.fluxc.Dispatcher
 import org.wordpress.android.fluxc.model.MediaModel
 import org.wordpress.android.fluxc.model.PostModel
@@ -73,6 +74,10 @@ fun handleUploadAction(
             )
         }
         is PostUploadAction.PublishPost -> {
+            PostHog.capture(
+                event = "post_publish_started",
+                properties = mapOf("is_local_draft" to action.post.isLocalDraft)
+            )
             UploadUtils.publishPost(
                 activity,
                 action.post,
@@ -82,6 +87,13 @@ fun handleUploadAction(
             )
         }
         is PostUploadAction.PostUploadedSnackbar -> {
+            PostHog.capture(
+                event = if (action.isError) "post_publish_failed" else "post_published",
+                properties = mapOf(
+                    "is_first_time_publish" to action.isFirstTimePublish,
+                    "retry_available" to action.showRetry
+                )
+            )
             uploadUtilsWrapper.onPostUploadedSnackbarHandler(
                 activity,
                 snackbarAttachView,

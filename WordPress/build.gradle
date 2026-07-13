@@ -116,6 +116,8 @@ android {
         testInstrumentationRunner 'org.wordpress.android.WordPressTestRunner'
 
         buildConfigField "boolean", "OFFER_GUTENBERG", "true"
+        buildConfigField "String", "POSTHOG_API_KEY", '"${System.getenv("POSTHOG_API_KEY") ?: ""}"'
+        buildConfigField "String", "POSTHOG_HOST", '"${System.getenv("POSTHOG_HOST") ?: ""}"'
         buildConfigField "boolean", "ENABLE_DEBUG_SETTINGS", "true"
         buildConfigField "boolean", "SEEN_UNSEEN_WITH_COUNTER", "false"
         buildConfigField "boolean", "LIKES_ENHANCEMENTS", "false"
@@ -350,6 +352,7 @@ static def addBuildConfigFieldsFromPrefixedProperties(variant, properties, prefi
 }
 
 dependencies {
+    implementation 'com.posthog:posthog-android:3.+'
     implementation(libs.androidx.navigation.compose)
     implementation(libs.commonmark)
     compileOnly project(path: ':libs:annotations')

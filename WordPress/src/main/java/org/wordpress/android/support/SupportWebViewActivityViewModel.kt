@@ -1,6 +1,7 @@
 package org.wordpress.android.support
 
 import androidx.lifecycle.ViewModel
+import com.posthog.PostHog
 import dagger.hilt.android.lifecycle.HiltViewModel
 import org.wordpress.android.analytics.AnalyticsTracker
 import org.wordpress.android.util.analytics.AnalyticsTrackerWrapper
@@ -22,12 +23,14 @@ class SupportWebViewActivityViewModel @Inject constructor(
     }
 
     fun onTicketCreated() {
+        PostHog.capture(event = "support_ticket_created")
         analyticsTrackerWrapper.track(AnalyticsTracker.Stat.SUPPORT_CHATBOT_TICKET_SUCCESS, chatIdProp)
     }
 
     fun onTicketCreationError(errorMessage: String?) {
         val properties = chatIdProp.toMutableMap()
         errorMessage?.let { properties.put("error_message", errorMessage) }
+        PostHog.capture(event = "support_ticket_failed")
         analyticsTrackerWrapper.track(AnalyticsTracker.Stat.SUPPORT_CHATBOT_TICKET_FAILURE, properties)
     }
 

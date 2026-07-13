@@ -2,6 +2,7 @@ package org.wordpress.android.ui.posts.editor
 
 import android.content.Context
 import android.net.Uri
+import com.posthog.PostHog
 import dagger.Reusable
 import org.wordpress.android.analytics.AnalyticsTracker.Stat
 import org.wordpress.android.editor.EditorFragmentAbstract.TrackableEvent
@@ -52,6 +53,10 @@ class EditorTracker @Inject constructor(
         }
 
         AnalyticsUtils.trackWithSiteDetails(currentStat, site, properties)
+        PostHog.capture(
+            event = "media_added_to_editor",
+            properties = mapOf("media_type" to if (isVideo) "video" else "image", "is_new" to isNew)
+        )
     }
 
     /**
@@ -69,6 +74,10 @@ class EditorTracker @Inject constructor(
             AddExistingMediaSource.STOCK_PHOTO_LIBRARY -> Stat.EDITOR_ADDED_PHOTO_VIA_STOCK_MEDIA_LIBRARY
         }
         AnalyticsUtils.trackWithSiteDetails(stat, site, null)
+        PostHog.capture(
+            event = "media_added_to_editor",
+            properties = mapOf("media_type" to if (isVideo) "video" else "image", "source" to source.name)
+        )
     }
 
     @JvmOverloads
