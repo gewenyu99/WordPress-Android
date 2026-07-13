@@ -1,6 +1,7 @@
 package org.wordpress.android.ui.posts
 
 import android.content.Intent
+import com.posthog.PostHog
 import org.wordpress.android.R
 import org.wordpress.android.fluxc.Dispatcher
 import org.wordpress.android.fluxc.generated.PostActionBuilder
@@ -177,12 +178,24 @@ class PostActionHandler(
     fun publishPost(localPostId: Int) {
         val post = postStore.getPostByLocalPostId(localPostId)
         if (post != null) {
+            capturePostPublishRequested(post)
             triggerPostUploadAction.invoke(PublishPost(dispatcher, site, post))
         }
     }
 
     fun publishPost(post: PostModel) {
+        capturePostPublishRequested(post)
         triggerPostUploadAction.invoke(PublishPost(dispatcher, site, post))
+    }
+
+    private fun capturePostPublishRequested(post: PostModel) {
+        PostHog.capture(
+            event = "post_publish_requested",
+            properties = mapOf(
+                "post_status" to post.status,
+                "site_type" to if (site.isWPCom) "wpcom" else "self_hosted"
+            )
+        )
     }
 
     fun resolveConflictsAndEditPost(localPostId: Int) {

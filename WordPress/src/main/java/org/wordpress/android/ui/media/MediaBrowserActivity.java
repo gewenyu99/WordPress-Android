@@ -39,6 +39,7 @@ import androidx.fragment.app.FragmentManager.OnBackStackChangedListener;
 import androidx.fragment.app.FragmentTransaction;
 
 import com.google.android.material.tabs.TabLayout;
+import com.posthog.PostHog;
 
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
@@ -844,6 +845,11 @@ public class MediaBrowserActivity extends BaseAppCompatActivity implements Media
         mDispatcher.dispatch(SiteActionBuilder.newFetchSiteAction(mSite));
 
         if (event.media != null) {
+            if (!event.isError()) {
+                PostHog.capture("media_upload_completed", Map.of(
+                        "site_type", mSite.isWPCom() ? "wpcom" : "self_hosted"
+                ));
+            }
             updateMediaGridItem(event.media, event.isError());
         } else {
             reloadMediaGrid();

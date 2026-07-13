@@ -14,6 +14,12 @@ plugins {
     alias(libs.plugins.dependency.analysis)
 }
 
+def posthogEnv = new Properties()
+def posthogEnvFile = rootProject.file(".env")
+if (posthogEnvFile.exists()) {
+    posthogEnv.load(new FileInputStream(posthogEnvFile))
+}
+
 fladle {
     testTargets = [
             "notPackage org.wordpress.android.ui.screenshots"
@@ -183,6 +189,8 @@ android {
         buildConfigField "boolean", "ENABLE_IN_APP_UPDATES", "false"
         buildConfigField "boolean", "ENABLE_GUTENBERG_KIT", "false"
         buildConfigField "boolean", "ENABLE_GUTENBERG_KIT_THEME_STYLES", "false"
+        buildConfigField "String", "POSTHOG_API_KEY", "\"${posthogEnv.getProperty("POSTHOG_API_KEY", "")}\""
+        buildConfigField "String", "POSTHOG_HOST", "\"${posthogEnv.getProperty("POSTHOG_HOST", "")}\""
 
         manifestPlaceholders = [magicLinkScheme:"wordpress"]
     }
@@ -350,6 +358,7 @@ static def addBuildConfigFieldsFromPrefixedProperties(variant, properties, prefi
 }
 
 dependencies {
+    implementation("com.posthog:posthog-android:3.+")
     implementation(libs.androidx.navigation.compose)
     implementation(libs.commonmark)
     compileOnly project(path: ':libs:annotations')
