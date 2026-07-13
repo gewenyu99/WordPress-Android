@@ -8,6 +8,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.map
 import androidx.lifecycle.viewModelScope
+import com.posthog.PostHog
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -330,6 +331,15 @@ class SiteCreationMainVM @Inject constructor(
     fun onWizardFinished(result: Created?) {
         val nullCheckedResult = result ?: NotCreated
         siteCreationState = siteCreationState.copy(result = nullCheckedResult)
+        if (nullCheckedResult is Completed) {
+            PostHog.capture(
+                event = "site_creation_completed",
+                properties = mapOf(
+                    "has_domain" to (siteCreationState.domain != null),
+                    "has_paid_plan" to (siteCreationState.plan?.productSlug != "free_plan")
+                )
+            )
+        }
         _onCompleted.value = nullCheckedResult to isSiteTitleTaskCompleted()
     }
 

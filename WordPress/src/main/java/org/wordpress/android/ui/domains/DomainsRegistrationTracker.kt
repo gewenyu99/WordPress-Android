@@ -1,5 +1,6 @@
 package org.wordpress.android.ui.domains
 
+import com.posthog.PostHog
 import org.wordpress.android.analytics.AnalyticsTracker
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.util.analytics.AnalyticsTrackerWrapper
@@ -47,6 +48,10 @@ class DomainsRegistrationTracker @Inject constructor(
     fun trackDomainsPurchaseDomainSuccess(isSiteCreation: Boolean) {
         val origin = if (isSiteCreation) VALUE.ORIGIN_SITE_CREATION.key else VALUE.ORIGIN_MENU.key
         tracker.track(AnalyticsTracker.Stat.DOMAINS_PURCHASE_DOMAIN_SUCCESS, mapOf(PROPERTY.ORIGIN.key to origin))
+        PostHog.capture(
+            event = "domain_purchase_completed",
+            properties = mapOf("origin" to origin)
+        )
     }
 
     fun trackDomainCreditNameSelected() {

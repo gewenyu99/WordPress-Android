@@ -34,6 +34,7 @@ import androidx.work.WorkManager
 import com.android.volley.RequestQueue
 import com.automattic.android.tracks.crashlogging.CrashLogging
 import com.google.firebase.iid.FirebaseInstanceId
+import com.posthog.PostHog
 import com.wordpress.rest.RestClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -605,6 +606,7 @@ class AppInitializer @Inject constructor(
     fun wordPressComSignOut() {
         // Keep the analytics tracking at the beginning, before the account data is actual removed.
         AnalyticsTracker.track(Stat.ACCOUNT_LOGOUT)
+        PostHog.reset()
 
         removeWpComUserRelatedData(application.applicationContext)
 
@@ -628,6 +630,7 @@ class AppInitializer @Inject constructor(
             // so now we only reset it when the user id changes
             if (event.causeOfChange == AccountAction.FETCH_ACCOUNT) {
                 val thisUserId = accountStore.account.userId
+                PostHog.identify(distinctId = thisUserId.toString())
                 val lastUserId = AppPrefs.getLastUsedUserId()
                 if (thisUserId != lastUserId) {
                     AppPrefs.setLastUsedUserId(thisUserId)

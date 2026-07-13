@@ -122,6 +122,8 @@ android {
         buildConfigField "boolean", "IS_JETPACK_APP", "false"
         buildConfigField "String", "TRACKS_EVENT_PREFIX", '"wpandroid_"'
         buildConfigField "String", "PUSH_NOTIFICATIONS_APP_KEY", '"org.wordpress.android"'
+        buildConfigField "String", "POSTHOG_PROJECT_TOKEN", "\"${System.getenv('POSTHOG_PROJECT_TOKEN') ?: ''}\""
+        buildConfigField "String", "POSTHOG_HOST", "\"${System.getenv('POSTHOG_HOST') ?: ''}\""
         buildConfigField "boolean", "MP4_COMPOSER_VIDEO_OPTIMIZATION", "false"
         buildConfigField "boolean", "MANAGE_CATEGORIES", "false"
         buildConfigField "boolean", "TAXONOMIES_REST_API_MIGRATION", "false"
@@ -350,6 +352,7 @@ static def addBuildConfigFieldsFromPrefixedProperties(variant, properties, prefi
 }
 
 dependencies {
+    implementation 'com.posthog:posthog-android:3.+'
     implementation(libs.androidx.navigation.compose)
     implementation(libs.commonmark)
     compileOnly project(path: ':libs:annotations')

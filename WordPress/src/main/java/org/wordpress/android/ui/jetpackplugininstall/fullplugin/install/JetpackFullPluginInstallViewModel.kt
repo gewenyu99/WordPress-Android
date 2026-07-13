@@ -1,5 +1,6 @@
 package org.wordpress.android.ui.jetpackplugininstall.fullplugin.install
 
+import com.posthog.PostHog
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -152,6 +153,10 @@ class JetpackFullPluginInstallViewModel @Inject constructor(
 
         if (success) {
             analyticsTracker.trackJetpackInstallationSuccess()
+            PostHog.capture(
+                event = "jetpack_plugin_install_completed",
+                properties = mapOf("plugin" to "jetpack")
+            )
             postUiState(uiStateMapper.mapDone())
         } else {
             postErrorState(event.error?.type?.name, event.error?.message)
