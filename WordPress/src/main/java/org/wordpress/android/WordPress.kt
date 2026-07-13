@@ -9,6 +9,8 @@ import okhttp3.OkHttpClient
 import org.wordpress.android.fluxc.tools.FluxCImageLoader
 import org.wordpress.android.modules.AppComponent
 import org.wordpress.android.ui.main.EdgeToEdgeActivityLifecycleCallbacks
+import com.posthog.android.PostHogAndroid
+import com.posthog.android.PostHogAndroidConfig
 
 /**
  * An abstract class to be extended by {@link WordPressApp} for real application and WordPressTest for UI test
@@ -19,6 +21,15 @@ abstract class WordPress : Application(), coil.ImageLoaderFactory {
 
     override fun onCreate() {
         super.onCreate()
+        if (BuildConfig.POSTHOG_PROJECT_TOKEN.isNotEmpty() && BuildConfig.POSTHOG_HOST.isNotEmpty()) {
+            PostHogAndroid.setup(
+                this,
+                PostHogAndroidConfig(
+                    apiKey = BuildConfig.POSTHOG_PROJECT_TOKEN,
+                    host = BuildConfig.POSTHOG_HOST,
+                )
+            )
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             registerActivityLifecycleCallbacks(
                 EdgeToEdgeActivityLifecycleCallbacks()
