@@ -92,6 +92,14 @@ base {
     archivesName = "org.wordpress.android"
 }
 
+def posthogEnv = new Properties()
+def posthogEnvFile = rootProject.file('.env')
+if (posthogEnvFile.exists()) {
+    posthogEnvFile.withInputStream { stream ->
+        posthogEnv.load(stream)
+    }
+}
+
 android {
     useLibrary 'android.test.runner'
 
@@ -183,6 +191,8 @@ android {
         buildConfigField "boolean", "ENABLE_IN_APP_UPDATES", "false"
         buildConfigField "boolean", "ENABLE_GUTENBERG_KIT", "false"
         buildConfigField "boolean", "ENABLE_GUTENBERG_KIT_THEME_STYLES", "false"
+        buildConfigField "String", "POSTHOG_PROJECT_TOKEN", "\"${posthogEnv.getProperty("POSTHOG_PROJECT_TOKEN", "")}\""
+        buildConfigField "String", "POSTHOG_HOST", "\"${posthogEnv.getProperty("POSTHOG_HOST", "https://us.i.posthog.com")}\""
 
         manifestPlaceholders = [magicLinkScheme:"wordpress"]
     }
@@ -553,6 +563,7 @@ dependencies {
 
     implementation(libs.automattic.encryptedlogging)
     implementation(libs.automattic.tracks.crashlogging)
+    implementation 'com.posthog:posthog-android:3.+'
 }
 
 dependencyAnalysis {

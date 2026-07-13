@@ -1,6 +1,7 @@
 package org.wordpress.android.ui.posts.prepublishing.home
 
 import androidx.lifecycle.LiveData
+import com.posthog.PostHog
 import androidx.lifecycle.MutableLiveData
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
@@ -195,6 +196,16 @@ class PrepublishingHomeViewModel @Inject constructor(
 
     private suspend fun waitForStoryTitleJobAndSubmit(publishPost: PublishPost) {
         updateStoryTitleJob?.join()
+        val post = editPostRepository.getPost()
+        PostHog.capture(
+            event = "publish_now_tapped",
+            properties = mapOf(
+                "is_page" to editPostRepository.isPage,
+                "post_local_id" to (post?.id ?: 0),
+                "post_status" to (post?.status ?: "unknown"),
+                "publish_action" to publishPost.toString()
+            )
+        )
         analyticsTrackerWrapper.trackPrepublishingNudges(AnalyticsTracker.Stat.EDITOR_POST_PUBLISH_NOW_TAPPED)
         _onSubmitButtonClicked.postValue(Event(publishPost))
     }

@@ -1,6 +1,7 @@
 package org.wordpress.android.ui.accounts.applicationpassword
 
 import androidx.lifecycle.ViewModel
+import com.posthog.PostHog
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -353,6 +354,24 @@ class ApplicationPasswordLoginViewModel @Inject constructor(
             )
         } else {
             val resolvedSite = site ?: return
+            PostHog.identify(
+                distinctId = resolvedSite.siteId.toString(),
+                userProperties = mapOf(
+                    "site_url" to (currentUrlLogin?.siteUrl ?: ""),
+                    "site_host" to (resolvedSite.url ?: ""),
+                    "login_method" to "application_password"
+                )
+            )
+            PostHog.capture(
+                event = "application_password_login_succeeded",
+                properties = mapOf(
+                    "creation_source" to creationSource,
+                    "site_local_id" to resolvedSite.id,
+                    "site_id" to resolvedSite.siteId,
+                    "site_url" to (currentUrlLogin?.siteUrl ?: ""),
+                    "is_new_site" to (oldSitesIDs?.contains(resolvedSite.id) != true)
+                )
+            )
             AnalyticsTracker.track(
                 Stat.APPLICATION_PASSWORD_CREATED,
                 mapOf("source" to creationSource, "success" to "true")

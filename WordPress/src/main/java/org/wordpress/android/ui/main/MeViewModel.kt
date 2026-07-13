@@ -1,6 +1,7 @@
 package org.wordpress.android.ui.main
 
 import android.annotation.SuppressLint
+import com.posthog.PostHog
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.map
@@ -76,6 +77,16 @@ class MeViewModel
     fun signOutWordPress(application: WordPress) {
         launch {
             _showDisconnectDialog.value = Event(true)
+            val site = selectedSiteRepository.getSelectedSite()
+            PostHog.capture(
+                event = "user_logged_out",
+                properties = mapOf(
+                    "selected_site_id" to (site?.siteId ?: 0),
+                    "selected_site_local_id" to (site?.id ?: 0),
+                    "is_jetpack_app" to BuildConfig.IS_JETPACK_APP
+                )
+            )
+            PostHog.reset()
             withContext(bgDispatcher) {
                 application.wordPressComSignOut()
             }
