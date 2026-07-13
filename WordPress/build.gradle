@@ -88,6 +88,12 @@ allOpen {
     annotation 'org.wordpress.android.testing.OpenClassAnnotation'
 }
 
+def localProperties = new Properties()
+def localPropertiesFile = rootProject.file("local.properties")
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.withInputStream { localProperties.load(it) }
+}
+
 base {
     archivesName = "org.wordpress.android"
 }
@@ -115,6 +121,10 @@ android {
 
         testInstrumentationRunner 'org.wordpress.android.WordPressTestRunner'
 
+        buildConfigField "String", "POSTHOG_PROJECT_TOKEN",
+            "\"${localProperties.getProperty("posthog.apiKey", "")}\""
+        buildConfigField "String", "POSTHOG_HOST",
+            "\"${localProperties.getProperty("posthog.host", "https://us.i.posthog.com")}\""
         buildConfigField "boolean", "OFFER_GUTENBERG", "true"
         buildConfigField "boolean", "ENABLE_DEBUG_SETTINGS", "true"
         buildConfigField "boolean", "SEEN_UNSEEN_WITH_COUNTER", "false"
@@ -350,6 +360,7 @@ static def addBuildConfigFieldsFromPrefixedProperties(variant, properties, prefi
 }
 
 dependencies {
+    implementation(libs.posthog.android)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.commonmark)
     compileOnly project(path: ':libs:annotations')

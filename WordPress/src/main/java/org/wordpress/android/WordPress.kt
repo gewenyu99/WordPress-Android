@@ -4,6 +4,7 @@ import android.app.Application
 import android.os.Build
 import coil.decode.VideoFrameDecoder
 import com.android.volley.RequestQueue
+import com.posthog.PostHog
 import dagger.hilt.EntryPoints
 import okhttp3.OkHttpClient
 import org.wordpress.android.fluxc.tools.FluxCImageLoader
@@ -29,6 +30,8 @@ abstract class WordPress : Application(), coil.ImageLoaderFactory {
     fun component(): AppComponent = EntryPoints.get(this, AppComponent::class.java)
 
     fun wordPressComSignOut() {
+        PostHog.capture("user_signed_out")
+        PostHog.reset()
         initializer().wordPressComSignOut()
     }
 

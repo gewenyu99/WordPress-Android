@@ -54,6 +54,7 @@ import org.wordpress.android.ui.stats.refresh.utils.trackStatsAccessed
 import org.wordpress.android.ui.stats.refresh.utils.trackWithGranularity
 import org.wordpress.android.ui.utils.UiString.UiStringRes
 import org.wordpress.android.util.JetpackBrandingUtils
+import com.posthog.PostHog
 import org.wordpress.android.util.NetworkUtilsWrapper
 import org.wordpress.android.util.analytics.AnalyticsTrackerWrapper
 import org.wordpress.android.util.config.StatsTrafficSubscribersTabsFeatureConfig
@@ -196,6 +197,10 @@ class StatsViewModel
             analyticsTracker.trackStatsAccessed(
                 site = statsSiteProvider.siteModel,
                 tapSource = launchedFrom?.value ?: ""
+            )
+            PostHog.capture(
+                event = "stats_screen_viewed",
+                properties = mapOf("launched_from" to (launchedFrom?.value ?: "unknown"))
             )
 
             initialSection?.let {

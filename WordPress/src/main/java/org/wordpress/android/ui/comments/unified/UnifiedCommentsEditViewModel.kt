@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.wordpress.android.R
+import com.posthog.PostHog
 import org.wordpress.android.analytics.AnalyticsTracker.Stat.COMMENT_EDITED
 import org.wordpress.android.datasets.wrappers.ReaderCommentTableWrapper
 import org.wordpress.android.fluxc.model.SiteModel
@@ -253,6 +254,10 @@ class UnifiedCommentsEditViewModel @Inject constructor(
                     COMMENT_EDITED,
                     commentIdentifier.toCommentActionSource(),
                     site
+                )
+                PostHog.capture(
+                    event = "comment_submitted",
+                    properties = mapOf("source" to commentIdentifier.toCommentActionSource().name)
                 )
                 when (commentIdentifier) {
                     is NotificationCommentIdentifier -> {

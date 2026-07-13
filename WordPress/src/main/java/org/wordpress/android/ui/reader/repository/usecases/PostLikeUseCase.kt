@@ -1,5 +1,6 @@
 package org.wordpress.android.ui.reader.repository.usecases
 
+import com.posthog.PostHog
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -68,6 +69,14 @@ class PostLikeUseCase @Inject constructor(
             // Consider a like to be enough to push a page view - solves a long-standing question
             // from folks who ask 'why do I have more likes than page views?'.
             readerPostActionsWrapper.bumpPageViewForPost(post)
+            PostHog.capture(
+                event = "reader_post_liked",
+                properties = mapOf(
+                    "source" to source,
+                    "blog_id" to post.blogId,
+                    "post_id" to post.postId
+                )
+            )
         } else {
             val unLikedStat = if (source == ReaderTracker.SOURCE_POST_DETAIL) {
                 AnalyticsTracker.Stat.READER_ARTICLE_DETAIL_UNLIKED

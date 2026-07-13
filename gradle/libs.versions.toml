@@ -108,6 +108,7 @@ zendesk = '5.5.3'
 turbine = '1.2.1'
 commonmark = '0.29.0'
 vico = '3.2.3'
+posthog = '3.31.0'
 
 [libraries]
 airbnb-lottie-compose = { group = "com.airbnb.android", name = "lottie-compose", version.ref = "airbnb-lottie" }
@@ -268,6 +269,7 @@ zendesk-support = { group = "com.zendesk", name = "support", version.ref = "zend
 turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
 commonmark = { group = "org.commonmark", name = "commonmark", version.ref = "commonmark" }
 vico-compose-m3 = { group = "com.patrykandpatrick.vico", name = "compose-m3", version.ref = "vico" }
+posthog-android = { group = "com.posthog", name = "posthog-android", version.ref = "posthog" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

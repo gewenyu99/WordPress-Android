@@ -53,6 +53,7 @@ import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
 import org.wordpress.android.R
+import com.posthog.PostHog
 import org.wordpress.android.WordPress
 import org.wordpress.android.WordPress.Companion.getContext
 import org.wordpress.android.analytics.AnalyticsTracker
@@ -1728,6 +1729,13 @@ class EditPostActivity : BaseAppCompatActivity(), EditorFragmentActivity, Editor
             findViewById(R.id.editor_activity),
             R.string.editor_uploading_post
         )
+        PostHog.capture(
+            event = "post_draft_saved",
+            properties = mapOf(
+                "post_type" to if (isPage) "page" else "post",
+                "is_new_post" to isNewPost
+            )
+        )
         savePostAndOptionallyFinish(doFinish = false, forceSave = false)
     }
 
@@ -2206,6 +2214,15 @@ class EditPostActivity : BaseAppCompatActivity(), EditorFragmentActivity, Editor
     }
 
     private fun uploadPost(publishPost: Boolean) {
+        if (publishPost) {
+            PostHog.capture(
+                event = "post_published",
+                properties = mapOf(
+                    "post_type" to if (isPage) "page" else "post",
+                    "is_new_post" to isNewPost
+                )
+            )
+        }
         updateAndSavePostAsyncOnEditorExit(object : OnPostUpdatedFromUIListener {
             override fun onPostUpdatedFromUI(updatePostResult: UpdatePostResult) {
                 if (shouldPerformPostUpdateAndPublish()) {

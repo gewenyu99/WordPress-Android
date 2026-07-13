@@ -33,6 +33,7 @@ import org.wordpress.android.modules.UI_THREAD
 import org.wordpress.android.util.AppLog
 import org.wordpress.android.util.AppLog.T
 import org.wordpress.android.util.DomainPhoneNumberUtils
+import com.posthog.PostHog
 import org.wordpress.android.util.analytics.AnalyticsTrackerWrapper
 import org.wordpress.android.viewmodel.ScopedViewModel
 import org.wordpress.android.viewmodel.SingleLiveEvent
@@ -301,6 +302,10 @@ class DomainRegistrationDetailsViewModel @Inject constructor(
     }
 
     private fun finishRegistration() {
+        PostHog.capture(
+            event = "domain_registration_completed",
+            properties = mapOf("domain" to domainProductDetails.domainName)
+        )
         _uiState.value = uiState.value?.copy(isRegistrationProgressIndicatorVisible = false)
         _handleCompletedDomainRegistration.postValue(
             DomainRegistrationCompletedEvent(

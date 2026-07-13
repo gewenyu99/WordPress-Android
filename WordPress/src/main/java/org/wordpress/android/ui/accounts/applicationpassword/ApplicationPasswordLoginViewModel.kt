@@ -26,6 +26,7 @@ import org.wordpress.android.ui.accounts.login.ApplicationPasswordLoginHelper.Ur
 import org.wordpress.android.util.AppLog
 import org.wordpress.android.util.UrlUtils
 import com.automattic.android.tracks.crashlogging.CrashLogging
+import com.posthog.PostHog
 import org.wordpress.android.util.crashlogging.sendReportWithTag
 import java.io.IOException
 import javax.inject.Inject
@@ -91,6 +92,10 @@ class ApplicationPasswordLoginViewModel @Inject constructor(
             // Store credentials if the site already exists
             when (storeCredentials(urlLogin)) {
                 is StoreCredentialsResult.Success -> {
+                    PostHog.capture(
+                        event = "user_logged_in",
+                        properties = mapOf("login_method" to "application_password")
+                    )
                     _onFinishedEvent.emit(
                         NavigationActionData(
                             showSiteSelector = false,

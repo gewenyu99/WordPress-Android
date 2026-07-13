@@ -33,6 +33,7 @@ import org.wordpress.android.ui.sitecreation.services.SiteCreationServiceState.S
 import org.wordpress.android.ui.sitecreation.services.SiteCreationServiceState.SiteCreationStep.SUCCESS
 import org.wordpress.android.ui.utils.UiString
 import org.wordpress.android.ui.utils.UiString.UiStringRes
+import com.posthog.PostHog
 import org.wordpress.android.util.AppLog
 import org.wordpress.android.util.AppLog.T
 import org.wordpress.android.util.NetworkUtilsWrapper
@@ -174,6 +175,13 @@ class SiteCreationProgressViewModel @Inject constructor(
                 site = mapPayloadToSiteModel(event.payload)
 
                 val isFreePlan = siteCreationState.plan?.productSlug == "free_plan"
+                PostHog.capture(
+                    event = "site_created",
+                    properties = mapOf(
+                        "domain" to domain.domainName,
+                        "is_free_plan" to (siteCreationState.plan == null || isFreePlan)
+                    )
+                )
 
                 if (siteCreationState.plan == null || isFreePlan) {
                     _onFreeSiteCreated.postValue(site) // MainVM will navigate forward if the domain is free

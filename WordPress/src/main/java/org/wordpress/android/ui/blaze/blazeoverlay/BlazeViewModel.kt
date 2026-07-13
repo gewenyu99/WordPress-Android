@@ -3,6 +3,7 @@ package org.wordpress.android.ui.blaze.blazeoverlay
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import com.posthog.PostHog
 import dagger.hilt.android.lifecycle.HiltViewModel
 import org.wordpress.android.fluxc.Dispatcher
 import org.wordpress.android.fluxc.store.MediaStore
@@ -39,6 +40,17 @@ class BlazeViewModel @Inject constructor(
 
     fun start(source: BlazeFlowSource, blazeUIModel: BlazeUIModel?, shouldShowOverlay: Boolean) {
         blazeFlowSource = source
+        PostHog.capture(
+            event = "blaze_promotion_started",
+            properties = mapOf(
+                "source" to source.trackingName,
+                "content_type" to when (blazeUIModel) {
+                    is PostUIModel -> "post"
+                    is PageUIModel -> "page"
+                    null -> "site"
+                }
+            )
+        )
         blazeUIModel?.let { initializePromoteContentUIState(it) } ?: run {
             initializePromoteSiteUIState(shouldShowOverlay)
         }

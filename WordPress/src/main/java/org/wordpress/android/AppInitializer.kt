@@ -35,6 +35,7 @@ import com.android.volley.RequestQueue
 import com.automattic.android.tracks.crashlogging.CrashLogging
 import com.google.firebase.iid.FirebaseInstanceId
 import com.wordpress.rest.RestClient
+import com.posthog.PostHog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -633,6 +634,9 @@ class AppInitializer @Inject constructor(
                     AppPrefs.setLastUsedUserId(thisUserId)
                     AppLog.i(T.READER, "User changed, resetting reader db")
                     ReaderDatabase.reset(false)
+                }
+                if (thisUserId > 0) {
+                    PostHog.identify(thisUserId.toString())
                 }
             } else if (event.causeOfChange == AccountAction.FETCH_SETTINGS) {
                 val prefs = PreferenceManager.getDefaultSharedPreferences(WordPress.getContext())

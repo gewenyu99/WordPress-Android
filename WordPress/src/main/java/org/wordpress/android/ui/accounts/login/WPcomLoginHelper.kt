@@ -8,6 +8,7 @@ import androidx.browser.customtabs.CustomTabsClient
 import androidx.browser.customtabs.CustomTabsServiceConnection
 import androidx.browser.customtabs.CustomTabsSession
 import androidx.core.net.toUri
+import com.posthog.PostHog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -60,6 +61,10 @@ class WPcomLoginHelper @Inject constructor(
             loginClient.exchangeAuthCodeForToken(code).fold(
                 onSuccess = { token ->
                     accountStore.updateAccessToken(token)
+                    PostHog.capture(
+                        event = "user_logged_in",
+                        properties = mapOf("login_method" to "wpcom_oauth")
+                    )
                     withContext(Dispatchers.Main) {
                         onSuccess.run()
                     }
