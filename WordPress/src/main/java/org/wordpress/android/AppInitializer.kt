@@ -34,6 +34,7 @@ import androidx.work.WorkManager
 import com.android.volley.RequestQueue
 import com.automattic.android.tracks.crashlogging.CrashLogging
 import com.google.firebase.iid.FirebaseInstanceId
+import com.posthog.PostHog
 import com.wordpress.rest.RestClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -605,6 +606,8 @@ class AppInitializer @Inject constructor(
     fun wordPressComSignOut() {
         // Keep the analytics tracking at the beginning, before the account data is actual removed.
         AnalyticsTracker.track(Stat.ACCOUNT_LOGOUT)
+        PostHog.capture(event = "account_logged_out")
+        PostHog.reset()
 
         removeWpComUserRelatedData(application.applicationContext)
 
@@ -624,6 +627,8 @@ class AppInitializer @Inject constructor(
         }
 
         if (!event.isError && accountStore.hasAccessToken()) {
+            PostHog.identify(distinctId = accountStore.account.userId.toString())
+            PostHog.capture(event = "user_logged_in")
             // previously we reset the reader database on logout but this meant losing saved posts
             // so now we only reset it when the user id changes
             if (event.causeOfChange == AccountAction.FETCH_ACCOUNT) {

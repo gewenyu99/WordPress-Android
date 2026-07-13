@@ -46,6 +46,7 @@ import com.automattic.android.tracks.crashlogging.CrashLogging
 import com.automattic.android.tracks.crashlogging.JsException
 import com.automattic.android.tracks.crashlogging.JsExceptionCallback
 import com.google.android.material.appbar.AppBarLayout
+import com.posthog.PostHog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.parcelize.parcelableCreator
@@ -1288,6 +1289,7 @@ class EditPostActivity : BaseAppCompatActivity(), EditorFragmentActivity, Editor
         super.onPause()
         EventBus.getDefault().unregister(this)
         AnalyticsTracker.track(Stat.EDITOR_CLOSED)
+        PostHog.capture(event = "post_editor_closed")
     }
 
     override fun onStop() {

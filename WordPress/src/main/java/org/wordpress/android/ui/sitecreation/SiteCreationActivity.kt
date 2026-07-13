@@ -10,6 +10,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.commit
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.cancel
+import com.posthog.PostHog
 import org.wordpress.android.R
 import org.wordpress.android.ui.ActivityLauncher
 import org.wordpress.android.ui.accounts.HelpActivity.Origin
@@ -121,6 +122,9 @@ class SiteCreationActivity : BaseAppCompatActivity(),
                 putExtra(ChooseSiteActivity.KEY_SITE_CREATED_BUT_NOT_FETCHED, result is CreatedButNotFetched)
             }
             setResult(if (result is Completed) Activity.RESULT_OK else Activity.RESULT_CANCELED, intent)
+            if (result is Completed) {
+                PostHog.capture(event = "site_created")
+            }
             finish()
         }
         mainViewModel.dialogActionObservable.observe(this) {
