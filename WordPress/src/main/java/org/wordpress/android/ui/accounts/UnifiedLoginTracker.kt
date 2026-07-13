@@ -1,5 +1,6 @@
 package org.wordpress.android.ui.accounts
 
+import com.posthog.PostHog
 import org.wordpress.android.BuildConfig
 import org.wordpress.android.analytics.AnalyticsTracker.Stat.UNIFIED_LOGIN_FAILURE
 import org.wordpress.android.analytics.AnalyticsTracker.Stat.UNIFIED_LOGIN_INTERACTION
@@ -26,9 +27,14 @@ class UnifiedLoginTracker
         currentFlow = flow
         currentStep = step
         if (currentFlow != null && currentStep != null) {
+            val properties = buildDefaultParams()
             analyticsTracker.track(
                 stat = UNIFIED_LOGIN_STEP,
-                properties = buildDefaultParams()
+                properties = properties
+            )
+            PostHog.capture(
+                event = "login_step_completed",
+                properties = properties
             )
         } else {
             handleMissingFlowOrStep("step: ${step.value}")
@@ -38,13 +44,18 @@ class UnifiedLoginTracker
     fun trackFailure(error: String?) {
         if (currentFlow != null && currentStep != null) {
             currentFlow?.let {
+                val properties = buildDefaultParams().apply {
+                    error?.let {
+                        put(FAILURE, error)
+                    }
+                }
                 analyticsTracker.track(
                     stat = UNIFIED_LOGIN_FAILURE,
-                    properties = buildDefaultParams().apply {
-                        error?.let {
-                            put(FAILURE, error)
-                        }
-                    }
+                    properties = properties
+                )
+                PostHog.capture(
+                    event = "login_failed",
+                    properties = properties
                 )
             }
         } else {
@@ -55,11 +66,16 @@ class UnifiedLoginTracker
     fun trackClick(click: Click) {
         if (currentFlow != null && currentStep != null) {
             currentFlow?.let {
+                val properties = buildDefaultParams().apply {
+                    put(CLICK, click.value)
+                }
                 analyticsTracker.track(
                     stat = UNIFIED_LOGIN_INTERACTION,
-                    properties = buildDefaultParams().apply {
-                        put(CLICK, click.value)
-                    }
+                    properties = properties
+                )
+                PostHog.capture(
+                    event = "login_interaction_clicked",
+                    properties = properties
                 )
             }
         } else {

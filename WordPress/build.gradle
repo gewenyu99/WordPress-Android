@@ -92,6 +92,17 @@ base {
     archivesName = "org.wordpress.android"
 }
 
+Properties posthogProperties = new Properties()
+def posthogEnvFile = rootProject.file('.env')
+if (posthogEnvFile.exists()) {
+    posthogEnvFile.withInputStream { stream ->
+        posthogProperties.load(stream)
+    }
+}
+
+def posthogProjectToken = posthogProperties.getProperty('POSTHOG_PROJECT_TOKEN', System.getenv('POSTHOG_PROJECT_TOKEN') ?: '')
+def posthogHost = posthogProperties.getProperty('POSTHOG_HOST', System.getenv('POSTHOG_HOST') ?: '')
+
 android {
     useLibrary 'android.test.runner'
 
@@ -114,6 +125,9 @@ android {
         targetSdkVersion rootProject.targetSdkVersion
 
         testInstrumentationRunner 'org.wordpress.android.WordPressTestRunner'
+
+        buildConfigField "String", "POSTHOG_PROJECT_TOKEN", "\"${posthogProjectToken}\""
+        buildConfigField "String", "POSTHOG_HOST", "\"${posthogHost}\""
 
         buildConfigField "boolean", "OFFER_GUTENBERG", "true"
         buildConfigField "boolean", "ENABLE_DEBUG_SETTINGS", "true"
@@ -515,6 +529,9 @@ dependencies {
     implementation(libs.google.firebase.messaging)
     // Firebase - Deprecated
     implementation(libs.google.firebase.iid)
+
+    // PostHog
+    implementation("com.posthog:posthog-android:3.+")
 
     // Jetpack Compose
     implementation(platform(libs.androidx.compose.bom))

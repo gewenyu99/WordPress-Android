@@ -2,6 +2,7 @@ package org.wordpress.android.ui.posts.editor
 
 import android.content.Context
 import android.net.Uri
+import com.posthog.PostHog
 import dagger.Reusable
 import org.wordpress.android.analytics.AnalyticsTracker.Stat
 import org.wordpress.android.editor.EditorFragmentAbstract.TrackableEvent
@@ -52,6 +53,14 @@ class EditorTracker @Inject constructor(
         }
 
         AnalyticsUtils.trackWithSiteDetails(currentStat, site, properties)
+        PostHog.capture(
+            event = "editor_media_added",
+            properties = properties + mapOf(
+                "source" to "device",
+                "is_new" to isNew,
+                "is_video" to isVideo
+            )
+        )
     }
 
     /**
@@ -69,6 +78,13 @@ class EditorTracker @Inject constructor(
             AddExistingMediaSource.STOCK_PHOTO_LIBRARY -> Stat.EDITOR_ADDED_PHOTO_VIA_STOCK_MEDIA_LIBRARY
         }
         AnalyticsUtils.trackWithSiteDetails(stat, site, null)
+        PostHog.capture(
+            event = "editor_media_added",
+            properties = mapOf(
+                "source" to source.name.lowercase(),
+                "is_video" to isVideo
+            )
+        )
     }
 
     @JvmOverloads
@@ -117,5 +133,9 @@ class EditorTracker @Inject constructor(
 
         val updatedProperties = properties + ("editor" to editorName)
         analyticsTrackerWrapper.track(currentStat, updatedProperties)
+        PostHog.capture(
+            event = "editor_action_performed",
+            properties = updatedProperties + ("action" to event.name.lowercase())
+        )
     }
 }

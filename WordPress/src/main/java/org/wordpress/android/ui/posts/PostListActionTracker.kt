@@ -1,5 +1,6 @@
 package org.wordpress.android.ui.posts
 
+import com.posthog.PostHog
 import org.wordpress.android.analytics.AnalyticsTracker.Stat
 import org.wordpress.android.fluxc.model.PostModel
 import org.wordpress.android.fluxc.model.SiteModel
@@ -60,4 +61,8 @@ fun trackPostListAction(site: SiteModel, buttonType: PostListButtonType, postDat
     }
 
     AnalyticsUtils.trackWithSiteDetails(statsEvent, site, properties)
+    PostHog.capture(
+        event = "post_list_action_selected",
+        properties = properties
+    )
 }

@@ -4,6 +4,8 @@ import android.app.Application
 import android.os.Build
 import coil.decode.VideoFrameDecoder
 import com.android.volley.RequestQueue
+import com.posthog.android.PostHogAndroid
+import com.posthog.android.PostHogAndroidConfig
 import dagger.hilt.EntryPoints
 import okhttp3.OkHttpClient
 import org.wordpress.android.fluxc.tools.FluxCImageLoader
@@ -19,11 +21,29 @@ abstract class WordPress : Application(), coil.ImageLoaderFactory {
 
     override fun onCreate() {
         super.onCreate()
+        setupPostHog()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             registerActivityLifecycleCallbacks(
                 EdgeToEdgeActivityLifecycleCallbacks()
             )
         }
+    }
+
+    private fun setupPostHog() {
+        if (BuildConfig.POSTHOG_PROJECT_TOKEN.isBlank() || BuildConfig.POSTHOG_HOST.isBlank()) {
+            return
+        }
+
+        val config = PostHogAndroidConfig(
+            apiKey = BuildConfig.POSTHOG_PROJECT_TOKEN,
+            host = BuildConfig.POSTHOG_HOST
+        ).apply {
+            captureApplicationLifecycleEvents = true
+            captureDeepLinks = true
+            captureScreenViews = true
+            sessionReplay = true
+        }
+        PostHogAndroid.setup(this, config)
     }
 
     fun component(): AppComponent = EntryPoints.get(this, AppComponent::class.java)

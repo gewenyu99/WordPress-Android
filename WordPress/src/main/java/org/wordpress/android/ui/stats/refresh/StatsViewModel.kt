@@ -3,6 +3,7 @@ package org.wordpress.android.ui.stats.refresh
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
+import com.posthog.PostHog
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MediatorLiveData
 import androidx.lifecycle.MutableLiveData
@@ -342,6 +343,11 @@ class StatsViewModel
     }
 
     private fun trackSectionSelected(statsSection: StatsSection) {
+        PostHog.capture(
+            event = "stats_section_opened",
+            properties = mapOf("section" to statsSection.name.lowercase())
+        )
+
         when (statsSection) {
             StatsSection.TRAFFIC -> analyticsTracker.trackWithGranularity(
                 STATS_PERIOD_ACCESSED,
