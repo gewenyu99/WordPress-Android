@@ -17,6 +17,7 @@ import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.FragmentManager;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.posthog.PostHog;
 
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
@@ -375,6 +376,7 @@ public class ThemeBrowserActivity extends BaseAppCompatActivity implements Theme
             Map<String, Object> themeProperties = new HashMap<>();
             themeProperties.put(THEME_ID, mCurrentTheme.getThemeId());
             AnalyticsUtils.trackWithSiteDetails(Stat.THEMES_CHANGED_THEME, mSite, themeProperties);
+            PostHog.capture("theme_changed");
 
             if (!isFinishing()) {
                 showAlertDialogOnNewSettingNewTheme(mCurrentTheme);

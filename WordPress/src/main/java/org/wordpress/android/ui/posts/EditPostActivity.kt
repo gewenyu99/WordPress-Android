@@ -45,6 +45,7 @@ import androidx.lifecycle.distinctUntilChanged
 import com.automattic.android.tracks.crashlogging.CrashLogging
 import com.automattic.android.tracks.crashlogging.JsException
 import com.automattic.android.tracks.crashlogging.JsExceptionCallback
+import com.posthog.PostHog
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
@@ -3818,6 +3819,12 @@ class EditPostActivity : BaseAppCompatActivity(), EditorFragmentActivity, Editor
                     event.isFirstTimePublish, post, if (event.isError) event.error.message else null, site
                 )
                 if (!event.isError) {
+                    if (event.isFirstTimePublish) {
+                        PostHog.capture(
+                            event = "post_published",
+                            properties = mapOf("content_type" to if (post.isPage) "page" else "post")
+                        )
+                    }
                     editPostRepository.set {
                         updateOnSuccessfulUpload()
                         post

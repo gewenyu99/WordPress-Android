@@ -1,5 +1,6 @@
 package org.wordpress.android.ui.sitecreation.services
 
+import com.posthog.PostHog
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -89,6 +90,13 @@ class SiteCreationServiceManager @Inject constructor(
                 // This stat is part of a funnel that provides critical information.  Before
                 // making ANY modification to this stat please refer to: p4qSXL-35X-p2
                 tracker.trackSiteCreated(siteData.siteDesign)
+                PostHog.capture(
+                    event = "site_created",
+                    properties = mapOf(
+                        "is_free" to siteData.isFree,
+                        "has_design" to (siteData.siteDesign != null),
+                    )
+                )
             }
             FAILURE -> {
                 val currentState = serviceListener.getCurrentState()

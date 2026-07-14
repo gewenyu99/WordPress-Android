@@ -3,6 +3,7 @@ package org.wordpress.android.ui.domains
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import com.posthog.PostHog
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.ui.domains.DomainRegistrationActivity.DomainRegistrationPurpose
 import org.wordpress.android.ui.domains.DomainRegistrationActivity.DomainRegistrationPurpose.CTA_DOMAIN_CREDIT_REDEMPTION
@@ -72,6 +73,10 @@ class DomainRegistrationMainViewModel @Inject constructor(
     fun finishDomainRegistration(event: DomainRegistrationCompletedEvent) {
         // In Menu→ Domains this gets called either on continue btn click or on back press
         analyticsTracker.trackDomainsPurchaseDomainSuccess(isSiteCreation = false)
+        PostHog.capture(
+            event = "domain_registration_completed",
+            properties = mapOf("registration_purpose" to domainRegistrationPurpose.name.lowercase())
+        )
         _onNavigation.value = Event(FinishDomainRegistration(event))
     }
 }

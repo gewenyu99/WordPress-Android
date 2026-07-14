@@ -101,6 +101,13 @@ android {
     namespace "org.wordpress.android"
 
     def versionProperties = loadPropertiesFromFile(file("${rootDir}/version.properties"))
+    def posthogProperties = new Properties()
+    def posthogEnvFile = rootProject.file(".env")
+    if (posthogEnvFile.exists()) {
+        posthogEnvFile.withInputStream { stream ->
+            posthogProperties.load(stream)
+        }
+    }
 
     compileSdk rootProject.compileSdkVersion
 
@@ -114,6 +121,9 @@ android {
         targetSdkVersion rootProject.targetSdkVersion
 
         testInstrumentationRunner 'org.wordpress.android.WordPressTestRunner'
+
+        buildConfigField "String", "POSTHOG_PROJECT_TOKEN", "\"${posthogProperties.getProperty('POSTHOG_PROJECT_TOKEN', '')}\""
+        buildConfigField "String", "POSTHOG_HOST", "\"${posthogProperties.getProperty('POSTHOG_HOST', '')}\""
 
         buildConfigField "boolean", "OFFER_GUTENBERG", "true"
         buildConfigField "boolean", "ENABLE_DEBUG_SETTINGS", "true"
@@ -350,6 +360,8 @@ static def addBuildConfigFieldsFromPrefixedProperties(variant, properties, prefi
 }
 
 dependencies {
+    implementation 'com.posthog:posthog-android:3.+'
+
     implementation(libs.androidx.navigation.compose)
     implementation(libs.commonmark)
     compileOnly project(path: ':libs:annotations')
